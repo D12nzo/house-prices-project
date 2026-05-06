@@ -25,14 +25,21 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
         + df.get('2ndFlrSF', 0)
     )
 
-    # Возраст дома на момент продажи
-    df['HouseAge'] = df['YrSold'] - df['YearBuilt']
+    # Проверка перед вычислением возраста
+    if 'YrSold' in df.columns and 'YearBuilt' in df.columns:
+        df['HouseAge'] = df['YrSold'] - df['YearBuilt']
+    else:
+        df['HouseAge'] = 0
 
-    # Возраст с момента последнего ремонта
-    df['RemodAge'] = df['YrSold'] - df['YearRemodAdd']
+    if 'YrSold' in df.columns and 'YearRemodAdd' in df.columns:
+        df['RemodAge'] = df['YrSold'] - df['YearRemodAdd']
+    else:
+        df['RemodAge'] = 0
 
-    # Дом новый (продан в год постройки)
-    df['IsNew'] = (df['YearBuilt'] == df['YrSold']).astype(int)
+    if 'YearBuilt' in df.columns and 'YrSold' in df.columns:
+        df['IsNew'] = (df['YearBuilt'] == df['YrSold']).astype(int)
+    else:
+        df['IsNew'] = 0
 
     # Суммарное кол-во санузлов
     df['TotalBaths'] = (
@@ -66,16 +73,19 @@ def fix_lot_frontage(df: pd.DataFrame) -> pd.DataFrame:
         Датасет с заполненными пропусками.
     """
     df = df.copy()
-    if 'LotFrontage' in df.columns:
+    if 'LotFrontage' in df.columns and 'Neighborhood' in df.columns:
         df['LotFrontage'] = df['LotFrontage'].fillna(
             df.groupby('Neighborhood')['LotFrontage'].transform('median')
         )
+    elif 'LotFrontage' in df.columns:
+        df['LotFrontage'] = df['LotFrontage'].fillna(df['LotFrontage'].median())
     return df
 
 
 def drop_outliers(df: pd.DataFrame) -> pd.DataFrame:
     """
     Удаляет известные выбросы из House Prices датасета (GrLivArea > 4000 & SalePrice < 200000).
+    Безопасно пропускает строки, если отсутствует SalePrice (например, в test.csv).
     
     Parameters:
     -----------
@@ -88,5 +98,8 @@ def drop_outliers(df: pd.DataFrame) -> pd.DataFrame:
         Датасет без выбросов.
     """
     df = df.copy()
+    if 'SalePrice' not in df.columns:
+        return df
+    
     mask = ~((df['GrLivArea'] > 4000) & (df['SalePrice'] < 200000))
     return df[mask].reset_index(drop=True)
