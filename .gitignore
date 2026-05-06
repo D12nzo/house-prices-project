@@ -1,0 +1,20 @@
+# Виртуальное окружение и кэш
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Логи и результаты
+**/catboost_info/
+models/outputs/metrics/
+models/outputs/submissions/
+
+# Исходные данные (сырые и обработанные)
+data/raw/
+data/processed/
+
+# Системные файлы и IDE
+.ipynb_checkpoints/
+.DS_Store
+.idea/
+.vscode/
